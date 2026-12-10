@@ -9,9 +9,9 @@ import android.os.*
 
 class AlarmService : Service() {
     private var mp: MediaPlayer? = null
-    private val h = Handler(Looper.getMainLooper())
+    private var h = Handler(Looper.getMainLooper())
 
-    private val loud = object : Runnable { // ভলিউম কমালে আবার সর্বোচ্চ
+    private val loud = object : Runnable { // ভলিউম কমানো ঠেকায় সর্বক্ষণ
         override fun run() {
             val am = getSystemService(AudioManager::class.java)
             am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
@@ -34,15 +34,16 @@ class AlarmService : Service() {
         if (i?.action == "STOP") { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY }
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("a", "Fajr", NotificationManager.IMPORTANCE_HIGH))
-        val pi = PendingIntent.getActivity(
-            this, 2, Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE
+        val actIntent = Intent(this, AlarmActivity::class.java).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         )
+        val pi = PendingIntent.getActivity(this, 2, actIntent, PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "a").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(S.t(this, "n_title")).setContentText(S.t(this, "n_text"))
             .setOngoing(true).setCategory(Notification.CATEGORY_ALARM)
             .setFullScreenIntent(pi, true).setContentIntent(pi).build()
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        try { startActivity(actIntent) } catch (_: Exception) {}
         if (mp == null) {
             val def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
