@@ -73,10 +73,17 @@ object Scheduler {
     fun schedule(c: Context) {
         lastKnown(c)
         val am = c.getSystemService(AlarmManager::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+            return
+        }
         val now = System.currentTimeMillis()
-        val t = nextFajr(c, now + 60000)
+        val t = nextFajr(c, now)
+        val showPi = PendingIntent.getActivity(
+            c, 0, Intent(c, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val pi = pend(c, 1, AlarmReceiver::class.java)
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(t, pi), pi)
+        am.setAlarmClock(AlarmManager.AlarmClockInfo(t, showPi), pi)
         // ঘুমের রিমাইন্ডার: ফজরের N ঘণ্টা আগে
         val s = t - p(c).getInt("sleep_h", 6) * 3600000L
         val sp = pend(c, 4, SleepReceiver::class.java)
